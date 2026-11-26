@@ -17,9 +17,17 @@ self.addEventListener("activate", (evento) => {
   self.clients.claim();
 });
 
+// Estratégia "rede primeiro": sempre tenta a versão mais nova do site.
+// Só usa a cópia guardada quando não há internet.
 self.addEventListener("fetch", (evento) => {
   if (evento.request.method !== "GET") return;
   evento.respondWith(
-    caches.match(evento.request).then((cacheado) => cacheado || fetch(evento.request))
+    fetch(evento.request)
+      .then((resposta) => {
+        const copia = resposta.clone();
+        caches.open(CACHE).then((c) => c.put(evento.request, copia));
+        return resposta;
+      })
+      .catch(() => caches.match(evento.request))
   );
 });

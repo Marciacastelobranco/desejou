@@ -187,7 +187,7 @@
       <div class="marca">DESEJOU?</div>
       <div class="assinatura">Eu procuro.</div>
     </div>
-    <div class="versao">Versão: 26/11/2026 17:27</div>
+    <div class="versao">Versão: 26/11/2026 17:44</div>
   </header>
 
   <!-- INÍCIO -->
@@ -226,6 +226,7 @@
     <p class="msg-camera" id="msg-camera">Centralize o produto dentro do quadro e toque no botão.</p>
     <button class="disparador" id="btn-foto" aria-label="Tirar foto"></button>
     <button class="btn secundario" id="btn-foto-exemplo">Usar foto de exemplo</button>
+    <button class="btn secundario" id="btn-foto-recusada">Simular foto com pessoa (teste)</button>
   </section>
 
   <!-- BUSCANDO -->
@@ -234,6 +235,16 @@
       <div class="brilho">✨</div>
       <h2>Procurando seu desejo…</h2>
       <p>Identificando o produto e comparando lojas.</p>
+    </div>
+  </section>
+
+  <!-- FOTO RECUSADA -->
+  <section id="tela-recusada" class="tela">
+    <div class="buscando">
+      <div class="brilho">📵</div>
+      <h2>Não consegui identificar um produto</h2>
+      <p id="motivo-recusa">Tire uma foto só do produto, de perto, sem pessoas no quadro.</p>
+      <button class="btn" id="btn-tentar-outra">Tirar outra foto</button>
     </div>
   </section>
 
@@ -345,9 +356,16 @@
   });
 
   // Simula a identificação. Na versão real, aqui entra a chamada à IA e às lojas.
-  function buscar() {
+  // simularRecusa: só para teste. Na versão real, a IA decide se a foto é aceita.
+  function buscar(simularRecusa) {
     mostrar("buscando");
     setTimeout(() => {
+      if (simularRecusa === true) {
+        document.getElementById("motivo-recusa").textContent =
+          "Vi pessoas na foto. Tire uma foto só do produto, de perto, sem pessoas no quadro.";
+        mostrar("recusada");
+        return;
+      }
       identificarProduto().then((r) => {
         document.getElementById("produto-identificado").textContent = "Identificamos: " + r.nome + ".";
         EXEMPLOS.exato = r.exato;
@@ -357,8 +375,13 @@
       });
     }, 1800);
   }
-  document.getElementById("btn-foto").addEventListener("click", buscar);
-  document.getElementById("btn-foto-exemplo").addEventListener("click", buscar);
+  document.getElementById("btn-foto").addEventListener("click", () => buscar(false));
+  document.getElementById("btn-foto-exemplo").addEventListener("click", () => buscar(false));
+  document.getElementById("btn-foto-recusada").addEventListener("click", () => buscar(true));
+  document.getElementById("btn-tentar-outra").addEventListener("click", () => {
+    mostrar("camera");
+    iniciarCamera();
+  });
 
   // ---------- Resultados ----------
   function trocarAba(aba) {

@@ -87,6 +87,14 @@
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .titulo { color: var(--dourado); } }
     :root[data-theme="dark"] .titulo { color: var(--dourado); }
     .subtitulo { color: var(--cinza); font-size: 15px; line-height: 1.5; margin: 0 8px; }
+    .busca-texto { display: flex; gap: 8px; margin: 18px 4px 0; }
+    .busca-texto input {
+      flex: 1; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--borda);
+      background: var(--branco); color: var(--texto); font-size: 16px;
+    }
+    .busca-texto button {
+      width: 48px; border-radius: 12px; border: 1px solid var(--borda); background: var(--branco); font-size: 18px;
+    }
     .dica {
       margin: 28px 0 0; padding: 14px; border-radius: 14px;
       background: var(--branco); border: 1px solid var(--borda);
@@ -187,7 +195,7 @@
       <div class="marca">DESEJOU?</div>
       <div class="assinatura">Eu procuro.</div>
     </div>
-    <div class="versao">Versão: 26/11/2026 17:44</div>
+    <div class="versao">Versão: 26/11/2026 17:52</div>
   </header>
 
   <!-- INÍCIO -->
@@ -206,6 +214,12 @@
       </button>
       <div class="titulo">Toque na lâmpada</div>
       <p class="subtitulo">Aponte a câmera para o que você viu.<br>Encontramos onde comprar, com preço e entrega.</p>
+
+      <form class="busca-texto" id="form-busca">
+        <input id="campo-busca" type="text" placeholder="Digite o que você procura" autocomplete="off">
+        <button type="button" id="btn-voz" aria-label="Buscar por voz">🎤</button>
+        <button type="submit" aria-label="Buscar">🔍</button>
+      </form>
 
       <div class="dica">
         <strong>Sem cadastro.</strong> Não pedimos nome, e-mail nem senha.
@@ -226,6 +240,7 @@
     <p class="msg-camera" id="msg-camera">Centralize o produto dentro do quadro e toque no botão.</p>
     <button class="disparador" id="btn-foto" aria-label="Tirar foto"></button>
     <button class="btn secundario" id="btn-foto-exemplo">Usar foto de exemplo</button>
+    <button class="btn secundario" id="btn-trocar">Trocar câmera (frontal / traseira)</button>
     <button class="btn secundario" id="btn-foto-recusada">Simular foto com pessoa (teste)</button>
   </section>
 
@@ -327,6 +342,7 @@
 
   // ---------- Câmera ----------
   let stream = null;
+  let lado = "environment"; // "environment" = traseira, "user" = frontal
   const video = document.getElementById("video");
   const msgCamera = document.getElementById("msg-camera");
 
@@ -337,7 +353,7 @@
     }
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } }, audio: false
+        video: { facingMode: { ideal: lado } }, audio: false
       });
       video.srcObject = stream;
       msgCamera.textContent = "Centralize o produto dentro do quadro e toque no botão.";
@@ -357,7 +373,7 @@
 
   // Simula a identificação. Na versão real, aqui entra a chamada à IA e às lojas.
   // simularRecusa: só para teste. Na versão real, a IA decide se a foto é aceita.
-  function buscar(simularRecusa) {
+  function buscar(simularRecusa, textoBusca) {
     mostrar("buscando");
     setTimeout(() => {
       if (simularRecusa === true) {
@@ -367,7 +383,8 @@
         return;
       }
       identificarProduto().then((r) => {
-        document.getElementById("produto-identificado").textContent = "Identificamos: " + r.nome + ".";
+        document.getElementById("produto-identificado").textContent =
+          textoBusca ? "Você procurou: " + textoBusca + " (exemplo)." : "Identificamos: " + r.nome + ".";
         EXEMPLOS.exato = r.exato;
         EXEMPLOS.parecido = r.parecido;
         trocarAba("exato");
@@ -381,6 +398,40 @@
   document.getElementById("btn-tentar-outra").addEventListener("click", () => {
     mostrar("camera");
     iniciarCamera();
+  });
+  document.getElementById("btn-trocar").addEventListener("click", () => {
+    lado = lado === "environment" ? "user" : "environment";
+    pararCamera();
+    iniciarCamera();
+  });
+
+  // ---------- Busca por texto e por voz ----------
+  const campoBusca = document.getElementById("campo-busca");
+  document.getElementById("form-busca").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const texto = campoBusca.value.trim();
+    if (!texto) { campoBusca.focus(); return; }
+    buscar(false, texto);
+  });
+
+  // A busca por voz depende do navegador. No iPhone (Safari) pode não funcionar em todos os casos.
+  const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  document.getElementById("btn-voz").addEventListener("click", () => {
+    if (!Reconhecimento) {
+      alert("Busca por voz não disponível neste navegador. Digite o que procura.");
+      return;
+    }
+    const rec = new Reconhecimento();
+    rec.lang = "pt-BR";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (ev) => {
+      const texto = ev.results[0][0].transcript.trim();
+      campoBusca.value = texto;
+      buscar(false, texto);
+    };
+    rec.onerror = () => alert("Não consegui ouvir. Tente de novo ou digite o que procura.");
+    rec.start();
   });
 
   // ---------- Resultados ----------

@@ -95,6 +95,13 @@
     .busca-texto button {
       width: 48px; border-radius: 12px; border: 1px solid var(--borda); background: var(--branco); font-size: 18px;
     }
+    .busca-texto button.ouvindo {
+      background: #D93025; color: #fff; border-color: #D93025;
+      animation: pulsa-mic 1s ease-in-out infinite;
+    }
+    @keyframes pulsa-mic { 0%,100% { box-shadow: 0 0 0 0 rgba(217,48,37,.5); } 50% { box-shadow: 0 0 0 8px rgba(217,48,37,0); } }
+    .status-voz { display: none; margin: 8px 6px 0; font-size: 14px; color: #D93025; font-weight: 600; }
+    .disparador.vermelho { background: #D93025; border-color: #fff; }
     .dica {
       margin: 28px 0 0; padding: 14px; border-radius: 14px;
       background: var(--branco); border: 1px solid var(--borda);
@@ -195,7 +202,7 @@
       <div class="marca">DESEJOU?</div>
       <div class="assinatura">Eu procuro.</div>
     </div>
-    <div class="versao">Versão: 26/11/2026 17:57</div>
+    <div class="versao">Versão: 26/11/2026 18:05</div>
   </header>
 
   <!-- INÍCIO -->
@@ -220,6 +227,7 @@
         <button type="button" id="btn-voz" aria-label="Buscar por voz">🎤</button>
         <button type="submit" aria-label="Buscar">🔍</button>
       </form>
+      <div class="status-voz" id="status-voz" aria-live="polite"></div>
 
       <div class="dica">
         <strong>Sem cadastro.</strong> Não pedimos nome, e-mail nem senha.
@@ -408,6 +416,9 @@
     return c.toDataURL("image/jpeg", 0.8);
   }
   document.getElementById("btn-foto").addEventListener("click", () => {
+    const botao = document.getElementById("btn-foto");
+    botao.classList.add("vermelho");
+    setTimeout(() => botao.classList.remove("vermelho"), 400);
     const foto = tirarFoto();
     if (!foto) {
       msgCamera.textContent = "Não consegui capturar a imagem. Confira a permissão da câmera ou use a foto de exemplo.";
@@ -452,14 +463,44 @@
     rec.lang = "pt-BR";
     rec.interimResults = false;
     rec.maxAlternatives = 1;
+
+    // Indicador visual: botão vermelho pulsando, mensagem "Ouvindo…" e cronômetro.
+    const btnVoz = document.getElementById("btn-voz");
+    const status = document.getElementById("status-voz");
+    let segundos = 0;
+    let cronometro = null;
+    let limite = null;
+    function mostrarOuvindo() {
+      btnVoz.classList.add("ouvindo");
+      status.style.display = "block";
+      status.textContent = "● Ouvindo… 0s (toque no 🎤 para parar)";
+      cronometro = setInterval(() => {
+        segundos++;
+        status.textContent = "● Ouvindo… " + segundos + "s (toque no 🎤 para parar)";
+      }, 1000);
+    }
+    function pararOuvindo(mensagem) {
+      clearInterval(cronometro);
+      clearTimeout(limite);
+      btnVoz.classList.remove("ouvindo");
+      status.textContent = mensagem || "";
+      if (!mensagem) status.style.display = "none";
+    }
+
     rec.onresult = (ev) => {
       const texto = ev.results[0][0].transcript.trim();
+      pararOuvindo("");
       campoBusca.value = texto;
       fotoAtual = null;
       buscar(false, texto);
     };
-    rec.onerror = () => alert("Não consegui ouvir. Tente de novo ou digite o que procura.");
+    rec.onerror = () => pararOuvindo("Não consegui ouvir. Tente de novo ou digite o que procura.");
+    rec.onend = () => { if (btnVoz.classList.contains("ouvindo")) pararOuvindo(""); };
+
+    segundos = 0;
+    mostrarOuvindo();
     rec.start();
+    limite = setTimeout(() => rec.stop(), 15000); // limite de 15 segundos
   });
 
   // ---------- Resultados ----------

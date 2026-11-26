@@ -276,6 +276,7 @@
       { id: "e2", emoji: "👟", titulo: "Tênis branco de couro, modelo exemplo", loja: "Loja Exemplo B", preco: 214.50, frete: "Frete R$ 15,00", prazo: "Chega em 5 dias úteis", url: "#" }
     ],
     parecido: [
+      { id: "a1", emoji: "👟", titulo: "Tênis branco disponível na Amazon", loja: "Amazon", preco: null, frete: "Veja frete no site da Amazon", prazo: "Veja prazo no site da Amazon", url: "#" },
       { id: "p1", emoji: "👟", titulo: "Tênis casual branco, alternativa parecida", loja: "Loja Exemplo C", preco: 169.90, frete: "Frete grátis", prazo: "Chega em 4 dias úteis", url: "#" },
       { id: "p2", emoji: "👟", titulo: "Tênis esportivo branco, alternativa parecida", loja: "Loja Exemplo D", preco: 149.00, frete: "Frete R$ 22,00", prazo: "Chega em 7 dias úteis", url: "#" }
     ]
@@ -345,10 +346,13 @@
   function buscar() {
     mostrar("buscando");
     setTimeout(() => {
-      document.getElementById("produto-identificado").textContent =
-        "Identificamos: tênis branco de couro (exemplo).";
-      trocarAba("exato");
-      mostrar("resultados");
+      identificarProduto().then((r) => {
+        document.getElementById("produto-identificado").textContent = "Identificamos: " + r.nome + ".";
+        EXEMPLOS.exato = r.exato;
+        EXEMPLOS.parecido = r.parecido;
+        trocarAba("exato");
+        mostrar("resultados");
+      });
     }, 1800);
   }
   document.getElementById("btn-foto").addEventListener("click", buscar);
@@ -366,6 +370,17 @@
     return "R$ " + v.toFixed(2).replace(".", ",");
   }
 
+  // Lojas como a Amazon só mostram preço no próprio site: sem preço, mostramos o botão de ver no site.
+  function precoTexto(v) {
+    return v == null ? "Ver preço no site" : formatarPreco(v);
+  }
+
+  // Ponto de integração: aqui entrará a identificação por IA e a busca nas lojas.
+  // Por enquanto devolve os exemplos fictícios.
+  function identificarProduto(/* foto */) {
+    return Promise.resolve({ nome: "Tênis branco de couro (exemplo)", exato: EXEMPLOS.exato, parecido: EXEMPLOS.parecido });
+  }
+
   function renderResultados(aba) {
     const box = document.getElementById("lista-resultados");
     box.innerHTML = "";
@@ -378,7 +393,7 @@
         <div class="info">
           <h3></h3>
           <div class="loja"></div>
-          <div class="preco">${formatarPreco(item.preco)}</div>
+          <div class="preco">${precoTexto(item.preco)}</div>
           <div class="detalhes"></div>
           <div class="acoes">
             <a class="comprar" href="${item.url}" target="_blank" rel="noopener sponsored">Comprar</a>
@@ -420,7 +435,7 @@
         <div class="info">
           <h3></h3>
           <div class="loja"></div>
-          <div class="preco">${formatarPreco(item.preco)}</div>
+          <div class="preco">${precoTexto(item.preco)}</div>
           <div class="acoes">
             <a class="comprar" href="${item.url}" target="_blank" rel="noopener sponsored">Comprar</a>
             <button class="coracao salvo" aria-label="Remover da lista">♥</button>

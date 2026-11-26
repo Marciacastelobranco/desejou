@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F3D2E">
+  <title>DESEJOU? — Protótipo</title>
+  <style>
+    :root {
+      --verde: #0F3D2E;
+      --verde-2: #1B5A44;
+      --marfim: #FBF7EE;
+      --dourado: #C9A227;
+      --texto: #1E1E1E;
+      --cinza: #6B6B6B;
+      --borda: #E6DFCF;
+      --branco: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --marfim: #0E1A15;
+        --texto: #F2EEE3;
+        --cinza: #A9B3AE;
+        --borda: #26362F;
+        --branco: #16241E;
+      }
+    }
+    :root[data-theme="dark"] {
+      --marfim: #0E1A15;
+      --texto: #F2EEE3;
+      --cinza: #A9B3AE;
+      --borda: #26362F;
+      --branco: #16241E;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      background: var(--marfim);
+      color: var(--texto);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      position: relative;
+      padding: 0 16px 96px;
+    }
+    .tela { display: none; padding-top: 16px; }
+    .tela.ativa { display: block; animation: entra .25s ease; }
+    @keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    header.topo {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 0 12px;
+    }
+    .marca { font-weight: 700; letter-spacing: .5px; color: var(--verde); font-size: 18px; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .marca { color: var(--dourado); } }
+    :root[data-theme="dark"] .marca { color: var(--dourado); }
+    .assinatura { font-size: 12px; color: var(--cinza); }
+    button { font: inherit; cursor: pointer; }
+    .voltar {
+      background: none; border: 0; color: var(--verde-2); font-size: 15px; padding: 8px 0;
+    }
+
+    /* Início */
+    .inicio { text-align: center; padding-top: 24px; }
+    .lampada-btn {
+      width: 200px; height: 200px; border-radius: 50%;
+      border: 2px solid var(--dourado);
+      background: radial-gradient(circle at 50% 40%, #fff8dc 0%, #f3e4b0 45%, #e9d48f 100%);
+      display: grid; place-items: center; margin: 12px auto 16px;
+      box-shadow: 0 10px 30px rgba(15, 61, 46, .18);
+      transition: transform .15s ease;
+    }
+    .lampada-btn:active { transform: scale(.97); }
+    .lampada-btn svg { width: 120px; height: 120px; }
+    .titulo { font-size: 22px; font-weight: 700; color: var(--verde); margin: 8px 0 6px; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .titulo { color: var(--dourado); } }
+    :root[data-theme="dark"] .titulo { color: var(--dourado); }
+    .subtitulo { color: var(--cinza); font-size: 15px; line-height: 1.5; margin: 0 8px; }
+    .dica {
+      margin: 28px 0 0; padding: 14px; border-radius: 14px;
+      background: var(--branco); border: 1px solid var(--borda);
+      font-size: 14px; color: var(--cinza); text-align: left; line-height: 1.5;
+    }
+    .link-lista {
+      display: inline-block; margin-top: 18px; color: var(--verde-2); font-weight: 600;
+      background: none; border: 0; font-size: 15px;
+    }
+
+    /* Câmera */
+    .camera-wrap {
+      position: relative; width: 100%; aspect-ratio: 3 / 4;
+      border-radius: 18px; overflow: hidden; background: #000;
+    }
+    .camera-wrap video { width: 100%; height: 100%; object-fit: cover; }
+    .mira {
+      position: absolute; inset: 14% 12%;
+      border: 2px dashed rgba(201,162,39,.9); border-radius: 16px; pointer-events: none;
+    }
+    .msg-camera { color: var(--cinza); font-size: 14px; text-align: center; margin: 12px 4px; line-height: 1.5; }
+    .disparador {
+      display: block; margin: 16px auto 0; width: 76px; height: 76px; border-radius: 50%;
+      border: 4px solid var(--verde); background: var(--dourado);
+    }
+    .btn {
+      display: block; width: 100%; padding: 14px; border-radius: 14px; border: 0;
+      background: var(--verde); color: #fff; font-weight: 600; font-size: 16px; margin-top: 12px;
+    }
+    .btn.secundario { background: transparent; color: var(--verde-2); border: 1px solid var(--borda); }
+
+    /* Busca */
+    .buscando { text-align: center; padding-top: 60px; }
+    .brilho { font-size: 56px; animation: pulsa 1s ease-in-out infinite; }
+    @keyframes pulsa { 0%,100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.15); opacity: 1; } }
+    .buscando p { color: var(--cinza); }
+
+    /* Resultados */
+    .abas { display: flex; gap: 8px; margin: 8px 0 14px; }
+    .aba {
+      flex: 1; padding: 10px; border-radius: 999px; border: 1px solid var(--borda);
+      background: var(--branco); color: var(--texto); font-size: 14px;
+    }
+    .aba.ativa { background: var(--verde); color: #fff; border-color: var(--verde); }
+    .aviso-exemplo {
+      font-size: 12px; color: var(--cinza); background: rgba(201,162,39,.15);
+      padding: 8px 10px; border-radius: 10px; margin-bottom: 12px; line-height: 1.4;
+    }
+    .card {
+      display: grid; grid-template-columns: 84px 1fr; gap: 12px;
+      background: var(--branco); border: 1px solid var(--borda); border-radius: 16px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .foto {
+      width: 84px; height: 84px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #e8efe9, #f6efd9); font-size: 34px;
+    }
+    .info h3 { margin: 0 0 4px; font-size: 15px; line-height: 1.3; }
+    .loja { font-size: 12px; color: var(--cinza); margin-bottom: 6px; }
+    .preco { font-size: 18px; font-weight: 700; color: var(--verde); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .preco { color: var(--dourado); } }
+    :root[data-theme="dark"] .preco { color: var(--dourado); }
+    .detalhes { font-size: 12px; color: var(--cinza); margin: 2px 0 8px; }
+    .acoes { display: flex; gap: 8px; align-items: center; }
+    .comprar {
+      flex: 1; padding: 10px; border-radius: 10px; border: 0; background: var(--dourado);
+      color: #1E1E1E; font-weight: 700; font-size: 14px; text-decoration: none; text-align: center;
+    }
+    .coracao {
+      width: 42px; height: 40px; border-radius: 10px; border: 1px solid var(--borda);
+      background: var(--branco); font-size: 18px;
+    }
+    .coracao.salvo { background: #fde8e8; border-color: #f2b8b8; }
+    .vazio { text-align: center; color: var(--cinza); padding: 40px 12px; line-height: 1.5; }
+
+    /* Barra inferior */
+    nav.barra {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; background: var(--branco);
+      border-top: 1px solid var(--borda); display: flex; justify-content: space-around;
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    }
+    nav.barra button {
+      background: none; border: 0; color: var(--cinza); font-size: 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 16px;
+    }
+    nav.barra button.ativa { color: var(--verde); font-weight: 700; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) nav.barra button.ativa { color: var(--dourado); } }
+    :root[data-theme="dark"] nav.barra button.ativa { color: var(--dourado); }
+    nav.barra .icone { font-size: 20px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topo">
+    <div>
+      <div class="marca">DESEJOU?</div>
+      <div class="assinatura">Eu procuro.</div>
+    </div>
+  </header>
+
+  <!-- INÍCIO -->
+  <section id="tela-inicio" class="tela ativa">
+    <div class="inicio">
+      <button class="lampada-btn" id="btn-lampada" aria-label="Abrir câmera para encontrar um produto">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <path d="M28 70 Q18 48 34 40" fill="none" stroke="#0F3D2E" stroke-width="3" stroke-linecap="round"/>
+          <path d="M40 74 H70 Q80 74 88 66 L104 58 Q100 72 84 80 Q74 88 58 88 H44 Q36 84 40 74 Z" fill="#C9A227" stroke="#0F3D2E" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M52 62 H72 Q74 52 64 48 H60 Q50 52 52 62 Z" fill="#C9A227" stroke="#0F3D2E" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M57 48 L63 38 H53 Z" fill="#C9A227" stroke="#0F3D2E" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M57 88 L56 98 H50 L62 102 H72 L66 98 L66 88" fill="#C9A227" stroke="#0F3D2E" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M84 34 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 z" fill="#FFF8DC" stroke="#0F3D2E" stroke-width="2"/>
+          <path d="M100 18 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2 z" fill="#FFF8DC" stroke="#0F3D2E" stroke-width="1.5"/>
+        </svg>
+      </button>
+      <div class="titulo">Toque na lâmpada</div>
+      <p class="subtitulo">Aponte a câmera para o que você viu.<br>Encontramos onde comprar, com preço e entrega.</p>
+
+      <div class="dica">
+        <strong>Sem cadastro.</strong> Não pedimos nome, e-mail nem senha.
+        Sua foto é usada só para identificar o produto e não fica guardada.
+      </div>
+
+      <button class="link-lista" id="ir-lista-inicio">Ver minha lista de desejos →</button>
+    </div>
+  </section>
+
+  <!-- CÂMERA -->
+  <section id="tela-camera" class="tela">
+    <button class="voltar" data-ir="inicio">← Voltar</button>
+    <div class="camera-wrap">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="mira"></div>
+    </div>
+    <p class="msg-camera" id="msg-camera">Centralize o produto dentro do quadro e toque no botão.</p>
+    <button class="disparador" id="btn-foto" aria-label="Tirar foto"></button>
+    <button class="btn secundario" id="btn-foto-exemplo">Usar foto de exemplo</button>
+  </section>
+
+  <!-- BUSCANDO -->
+  <section id="tela-buscando" class="tela">
+    <div class="buscando">
+      <div class="brilho">✨</div>
+      <h2>Procurando seu desejo…</h2>
+      <p>Identificando o produto e comparando lojas.</p>
+    </div>
+  </section>
+
+  <!-- RESULTADOS -->
+  <section id="tela-resultados" class="tela">
+    <button class="voltar" data-ir="inicio">← Nova busca</button>
+    <h2 style="margin:4px 0 8px;font-size:20px;">Encontrei!</h2>
+    <p id="produto-identificado" class="subtitulo" style="margin:0 0 12px;text-align:left;"></p>
+
+    <div class="abas">
+      <button class="aba ativa" data-aba="exato">Mesmo produto</button>
+      <button class="aba" data-aba="parecido">Parecidos</button>
+    </div>
+
+    <div class="aviso-exemplo">
+      Exemplo de tela. Os produtos, lojas, preços e prazos são fictícios e não conectam a lojas reais.
+    </div>
+
+    <div id="lista-resultados"></div>
+  </section>
+
+  <!-- LISTA DE DESEJOS -->
+  <section id="tela-lista" class="tela">
+    <h2 style="margin:8px 0 4px;font-size:20px;">Minha lista de desejos</h2>
+    <p class="subtitulo" style="text-align:left;margin:0 0 12px;">Salva só neste aparelho.</p>
+    <div id="lista-desejos"></div>
+  </section>
+
+</div>
+
+<nav class="barra">
+  <button data-ir="inicio" id="nav-inicio"><span class="icone">🏠</span>Início</button>
+  <button data-ir="camera" id="nav-camera"><span class="icone">📷</span>Buscar</button>
+  <button data-ir="lista" id="nav-lista"><span class="icone">♡</span>Desejos</button>
+</nav>
+
+<script>
+  // ---------- Dados de exemplo (fictícios) ----------
+  const EXEMPLOS = {
+    exato: [
+      { id: "e1", emoji: "👟", titulo: "Tênis branco de couro, modelo exemplo", loja: "Loja Exemplo A", preco: 199.90, frete: "Frete grátis", prazo: "Chega em 3 dias úteis", url: "#" },
+      { id: "e2", emoji: "👟", titulo: "Tênis branco de couro, modelo exemplo", loja: "Loja Exemplo B", preco: 214.50, frete: "Frete R$ 15,00", prazo: "Chega em 5 dias úteis", url: "#" }
+    ],
+    parecido: [
+      { id: "p1", emoji: "👟", titulo: "Tênis casual branco, alternativa parecida", loja: "Loja Exemplo C", preco: 169.90, frete: "Frete grátis", prazo: "Chega em 4 dias úteis", url: "#" },
+      { id: "p2", emoji: "👟", titulo: "Tênis esportivo branco, alternativa parecida", loja: "Loja Exemplo D", preco: 149.00, frete: "Frete R$ 22,00", prazo: "Chega em 7 dias úteis", url: "#" }
+    ]
+  };
+
+  const CHAVE_DESEJOS = "desejou.lista";
+  const CHAVE_FOTO = "desejou.ultimaBusca";
+
+  // ---------- Armazenamento local (tolerante a falhas) ----------
+  function lerDesejos() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_DESEJOS)) || []; }
+    catch (e) { return []; }
+  }
+  function gravarDesejos(lista) {
+    try { localStorage.setItem(CHAVE_DESEJOS, JSON.stringify(lista)); }
+    catch (e) { /* armazenamento indisponível: a lista funciona só nesta sessão */ }
+  }
+  let desejos = lerDesejos();
+  let itemAtual = null;
+
+  // ---------- Navegação ----------
+  function mostrar(nome) {
+    document.querySelectorAll(".tela").forEach(t => t.classList.remove("ativa"));
+    document.getElementById("tela-" + nome).classList.add("ativa");
+    document.querySelectorAll("nav.barra button").forEach(b => b.classList.remove("ativa"));
+    const nav = document.getElementById("nav-" + nome);
+    if (nav) nav.classList.add("ativa");
+    if (nome !== "camera") pararCamera();
+    if (nome === "lista") renderLista();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll("[data-ir]").forEach(el =>
+    el.addEventListener("click", () => mostrar(el.dataset.ir)));
+  document.getElementById("ir-lista-inicio").addEventListener("click", () => mostrar("lista"));
+
+  // ---------- Câmera ----------
+  let stream = null;
+  const video = document.getElementById("video");
+  const msgCamera = document.getElementById("msg-camera");
+
+  async function iniciarCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      msgCamera.textContent = "Câmera indisponível neste navegador. Use a foto de exemplo.";
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } }, audio: false
+      });
+      video.srcObject = stream;
+      msgCamera.textContent = "Centralize o produto dentro do quadro e toque no botão.";
+    } catch (e) {
+      msgCamera.textContent = "Não consegui abrir a câmera (permissão negada ou indisponível). Use a foto de exemplo.";
+    }
+  }
+  function pararCamera() {
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    video.srcObject = null;
+  }
+
+  document.getElementById("btn-lampada").addEventListener("click", () => {
+    mostrar("camera");
+    iniciarCamera();
+  });
+
+  // Simula a identificação. Na versão real, aqui entra a chamada à IA e às lojas.
+  function buscar() {
+    mostrar("buscando");
+    setTimeout(() => {
+      document.getElementById("produto-identificado").textContent =
+        "Identificamos: tênis branco de couro (exemplo).";
+      trocarAba("exato");
+      mostrar("resultados");
+    }, 1800);
+  }
+  document.getElementById("btn-foto").addEventListener("click", buscar);
+  document.getElementById("btn-foto-exemplo").addEventListener("click", buscar);
+
+  // ---------- Resultados ----------
+  function trocarAba(aba) {
+    document.querySelectorAll(".aba").forEach(b => b.classList.toggle("ativa", b.dataset.aba === aba));
+    renderResultados(aba);
+  }
+  document.querySelectorAll(".aba").forEach(b =>
+    b.addEventListener("click", () => trocarAba(b.dataset.aba)));
+
+  function formatarPreco(v) {
+    return "R$ " + v.toFixed(2).replace(".", ",");
+  }
+
+  function renderResultados(aba) {
+    const box = document.getElementById("lista-resultados");
+    box.innerHTML = "";
+    EXEMPLOS[aba].forEach(item => {
+      const salvo = desejos.some(d => d.id === item.id);
+      const card = document.createElement("article");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="foto" aria-hidden="true">${item.emoji}</div>
+        <div class="info">
+          <h3></h3>
+          <div class="loja"></div>
+          <div class="preco">${formatarPreco(item.preco)}</div>
+          <div class="detalhes"></div>
+          <div class="acoes">
+            <a class="comprar" href="${item.url}" target="_blank" rel="noopener sponsored">Comprar</a>
+            <button class="coracao ${salvo ? "salvo" : ""}" aria-label="Salvar na lista de desejos">${salvo ? "♥" : "♡"}</button>
+          </div>
+        </div>`;
+      card.querySelector("h3").textContent = item.titulo;
+      card.querySelector(".loja").textContent = item.loja;
+      card.querySelector(".detalhes").textContent = item.frete + " · " + item.prazo;
+      card.querySelector(".coracao").addEventListener("click", () => alternarDesejo(item, card));
+      box.appendChild(card);
+    });
+  }
+
+  function alternarDesejo(item, card) {
+    const i = desejos.findIndex(d => d.id === item.id);
+    if (i >= 0) desejos.splice(i, 1);
+    else desejos.push({ id: item.id, titulo: item.titulo, loja: item.loja, preco: item.preco, url: item.url, emoji: item.emoji, salvoEm: new Date().toISOString() });
+    gravarDesejos(desejos);
+    const salvo = i < 0;
+    const b = card.querySelector(".coracao");
+    b.classList.toggle("salvo", salvo);
+    b.textContent = salvo ? "♥" : "♡";
+  }
+
+  // ---------- Lista de desejos ----------
+  function renderLista() {
+    const box = document.getElementById("lista-desejos");
+    box.innerHTML = "";
+    if (!desejos.length) {
+      box.innerHTML = `<div class="vazio">Sua lista está vazia.<br>Toque no ♡ em um resultado para salvar aqui.</div>`;
+      return;
+    }
+    desejos.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="foto" aria-hidden="true">${item.emoji || "🛍️"}</div>
+        <div class="info">
+          <h3></h3>
+          <div class="loja"></div>
+          <div class="preco">${formatarPreco(item.preco)}</div>
+          <div class="acoes">
+            <a class="comprar" href="${item.url}" target="_blank" rel="noopener sponsored">Comprar</a>
+            <button class="coracao salvo" aria-label="Remover da lista">♥</button>
+          </div>
+        </div>`;
+      card.querySelector("h3").textContent = item.titulo;
+      card.querySelector(".loja").textContent = item.loja;
+      card.querySelector(".coracao").addEventListener("click", () => {
+        desejos = desejos.filter(d => d.id !== item.id);
+        gravarDesejos(desejos);
+        renderLista();
+      });
+      box.appendChild(card);
+    });
+  }
+</script>
+</body>
+</html>

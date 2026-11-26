@@ -195,7 +195,7 @@
       <div class="marca">DESEJOU?</div>
       <div class="assinatura">Eu procuro.</div>
     </div>
-    <div class="versao">Versão: 26/11/2026 17:52</div>
+    <div class="versao">Versão: 26/11/2026 17:57</div>
   </header>
 
   <!-- INÍCIO -->
@@ -268,6 +268,8 @@
     <button class="voltar" data-ir="inicio">← Nova busca</button>
     <h2 style="margin:4px 0 8px;font-size:20px;">Encontrei!</h2>
     <p id="produto-identificado" class="subtitulo" style="margin:0 0 12px;text-align:left;"></p>
+
+    <img id="foto-usada" alt="Sua foto" style="display:none;width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin-bottom:12px;">
 
     <div class="abas">
       <button class="aba ativa" data-aba="exato">Mesmo produto</button>
@@ -383,6 +385,9 @@
         return;
       }
       identificarProduto().then((r) => {
+        const img = document.getElementById("foto-usada");
+        img.src = fotoAtual || "";
+        img.style.display = fotoAtual ? "block" : "none";
         document.getElementById("produto-identificado").textContent =
           textoBusca ? "Você procurou: " + textoBusca + " (exemplo)." : "Identificamos: " + r.nome + ".";
         EXEMPLOS.exato = r.exato;
@@ -392,8 +397,29 @@
       });
     }, 1800);
   }
-  document.getElementById("btn-foto").addEventListener("click", () => buscar(false));
-  document.getElementById("btn-foto-exemplo").addEventListener("click", () => buscar(false));
+  // Captura o quadro atual da câmera. A foto fica só na memória desta página, sem ser salva.
+  let fotoAtual = null;
+  function tirarFoto() {
+    if (!stream || !video.videoWidth) return null;
+    const c = document.createElement("canvas");
+    c.width = video.videoWidth;
+    c.height = video.videoHeight;
+    c.getContext("2d").drawImage(video, 0, 0);
+    return c.toDataURL("image/jpeg", 0.8);
+  }
+  document.getElementById("btn-foto").addEventListener("click", () => {
+    const foto = tirarFoto();
+    if (!foto) {
+      msgCamera.textContent = "Não consegui capturar a imagem. Confira a permissão da câmera ou use a foto de exemplo.";
+      return;
+    }
+    fotoAtual = foto;
+    buscar(false);
+  });
+  document.getElementById("btn-foto-exemplo").addEventListener("click", () => {
+    fotoAtual = null;
+    buscar(false);
+  });
   document.getElementById("btn-foto-recusada").addEventListener("click", () => buscar(true));
   document.getElementById("btn-tentar-outra").addEventListener("click", () => {
     mostrar("camera");
@@ -411,6 +437,7 @@
     e.preventDefault();
     const texto = campoBusca.value.trim();
     if (!texto) { campoBusca.focus(); return; }
+    fotoAtual = null;
     buscar(false, texto);
   });
 
@@ -428,6 +455,7 @@
     rec.onresult = (ev) => {
       const texto = ev.results[0][0].transcript.trim();
       campoBusca.value = texto;
+      fotoAtual = null;
       buscar(false, texto);
     };
     rec.onerror = () => alert("Não consegui ouvir. Tente de novo ou digite o que procura.");
